@@ -1,5 +1,7 @@
 # Politics2Cash
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24955514.svg)](https://doi.org/10.5281/zenodo.24955514)
+
 Politics2Cash reads politicians' public posts as they appear, labels each one (which companies it names, how hostile or supportive it is, whether it is new information, which market themes it pushes), and runs those labels through trading rules built from the event-study literature on presidential posts and stock prices. Orders go to Alpaca **paper trading** by default. Most rules start in **observe** mode: they are priced and journaled as hypothetical "shadow" trades, never sent to the broker, until your own record shows they work.
 
 It is built to answer one question honestly: *is there an edge here for a retail trader, after speed and costs?* The literature says the answer is "small, short-lived, and mostly captured by faster traders," so the app is designed to find that out cheaply rather than to assume otherwise.
@@ -132,3 +134,5 @@ Politics2Cash is a research and education tool, not financial advice. Trading on
 ## Author and license
 
 Ryan J. Gautreaux ([ORCID 0000-0002-2804-4668](https://orcid.org/0000-0002-2804-4668)). MIT License.
+
+To cite: Gautreaux, R. J. (2026). *Politics2Cash: Evidence-filtered trading on politicians' public posts* [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24955514
