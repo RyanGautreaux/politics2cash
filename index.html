@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Politics2Cash</title>
+<style>
+  :root{
+    --ink:#0d1015; --panel:#151a21; --panel2:#1c232d; --line:#2a323d;
+    --gold:#e0a64b; --cyan:#3fd0c9; --red:#e0564b; --green:#6cc070;
+    --text:#d7dde5; --muted:#7c8794;
+    --mono:'Cascadia Code','Consolas',ui-monospace,monospace;
+    --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--ink);color:var(--text);font:14px var(--sans);}
+  .top{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);
+       background:linear-gradient(180deg,#10151c,#0d1015);position:sticky;top:0;z-index:5}
+  .brand{font:700 15px var(--mono);letter-spacing:.16em;color:var(--gold)}
+  .brand span{color:var(--cyan)}
+  .pill{font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;
+        border:1px solid var(--line);color:var(--muted);border-radius:2px}
+  .pill.on{color:var(--cyan);border-color:var(--cyan)} .pill.halt,.pill.live{color:var(--red);border-color:var(--red)}
+  .grow{flex:1}
+  .acct{font:12px var(--mono);color:var(--muted);text-align:right} .acct b{display:block;color:var(--text);font-size:15px}
+  button{font:12px var(--mono);letter-spacing:.05em;text-transform:uppercase;background:var(--panel2);color:var(--text);
+         border:1px solid var(--line);padding:7px 12px;border-radius:2px;cursor:pointer}
+  button:hover{border-color:var(--gold);color:var(--gold)} button.danger:hover{border-color:var(--red);color:var(--red)}
+  .grid{display:grid;grid-template-columns:330px 1fr 360px;gap:12px;padding:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:12px;margin-bottom:12px}
+  h2{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:10px}
+  label{display:block;font-size:11px;color:var(--muted);margin:8px 0 3px}
+  input,textarea{width:100%;background:var(--ink);color:var(--text);border:1px solid var(--line);padding:7px;
+         font:12px var(--mono);border-radius:2px}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .muted{color:var(--muted);font-size:12px} .small{font-size:11px}
+  .post{border-top:1px solid var(--line);padding:10px 0} .post:first-child{border-top:none}
+  .meta{font:11px var(--mono);color:var(--muted);margin-bottom:4px}
+  .txt{white-space:pre-wrap;line-height:1.4}
+  .chip{display:inline-block;font:11px var(--mono);padding:2px 6px;margin:4px 4px 0 0;border:1px solid var(--line);border-radius:2px}
+  .neg{color:var(--red);border-color:#5a2a26} .pos{color:var(--green);border-color:#2c4a2d} .neu{color:var(--muted)}
+  .sig{border-left:3px solid var(--line);padding:6px 8px;margin-bottom:8px;background:var(--panel2)}
+  .sig.ok{border-left-color:var(--cyan)} .sig.trade.ok{border-left-color:var(--gold)}
+  .sig .why{font-size:11px;color:var(--muted);margin-top:3px}
+  table{width:100%;border-collapse:collapse;font:12px var(--mono)}
+  th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)} th{color:var(--muted);font-weight:400}
+  .warn{background:#2a1d10;border:1px solid #6b4a1f;color:#f0c27a;padding:9px;font-size:12px;border-radius:2px;margin-bottom:12px}
+  .err{color:var(--red);font:11px var(--mono)}
+  @media (max-width:1150px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">POLITICS<span>2</span>CASH</div>
+  <div id="runPill" class="pill">stopped</div>
+  <div id="modePill" class="pill">paper</div>
+  <div class="grow"></div>
+  <div class="acct"><span class="small">EQUITY</span><b id="equity">--</b></div>
+  <button onclick="post('/api/start')">Start</button>
+  <button onclick="post('/api/stop')">Stop</button>
+  <button class="danger" onclick="if(confirm('Close every position this app opened?'))post('/api/flatten')">Flatten</button>
+</div>
+
+<div class="grid">
+  <div>
+    <div class="warn">Research tool, not financial advice. Paper trading by default. Most rules only
+      <b>observe</b> until your own record clears the promotion bar (see README).</div>
+
+    <div class="card">
+      <h2>Keys</h2>
+      <label>Alpaca API key</label><input id="ak" autocomplete="off">
+      <label>Alpaca secret</label><input id="as" type="password" autocomplete="off">
+      <label>Groq API key (classifier)</label><input id="gk" type="password" autocomplete="off">
+      <div class="row"><input type="checkbox" id="save" style="width:auto">
+        <span class="muted small">save to p2c/keys.py (gitignored)</span></div>
+      <div class="row"><button onclick="saveKeys()">Set keys</button><span id="keyMsg" class="muted small"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Try a post</h2>
+      <textarea id="tryText" placeholder="Paste a post to see how it is labeled and what each rule would do"></textarea>
+      <div class="row"><button onclick="tryPost()">Classify</button></div>
+      <div id="tryOut" class="small" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Sources and speed</h2>
+      <div id="health" class="small"></div>
+      <div id="lag" class="small" style="margin-top:8px"></div>
+      <div class="muted small" style="margin-top:8px">Lag = seconds between the post and this app seeing it.
+        Signals older than the configured limit are blocked.</div>
+    </div>
+
+    <div class="card"><h2>Messages</h2><div id="errors" class="err"></div></div>
+  </div>
+
+  <div>
+    <div class="card"><h2>Posts</h2><div id="posts"></div></div>
+  </div>
+
+  <div>
+    <div class="card"><h2>Signals</h2><div id="signals"></div></div>
+    <div class="card"><h2>Rule record</h2><div id="stats" class="small"></div></div>
+  </div>
+</div>
+
+<div style="padding:0 12px 16px">
+  <div class="card"><h2>Trades (live, shadow, filtered)</h2>
+    <table><thead><tr><th>Kind</th><th>Rule</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th>
+      <th>Exit</th><th>Net %</th><th>Exit reason</th><th>Opened (UTC)</th></tr></thead>
+      <tbody id="trades"></tbody></table></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; }
+async function post(url, body){ const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}); refresh(); return r.json(); }
+
+async function saveKeys(){
+  const r = await post('/api/keys',{alpaca_key:$('ak').value, alpaca_secret:$('as').value, groq_key:$('gk').value, save:$('save').checked});
+  $('as').value=''; $('gk').value='';
+  $('keyMsg').textContent = r.saved_to_disk ? 'set and saved' : 'set for this session';
+}
+
+function stanceChip(c){
+  const cls = c.stance <= -0.6 ? 'neg' : c.stance >= 0.6 ? 'pos' : 'neu';
+  return el('span','chip '+cls, `${c.ticker||'?'} ${c.stance>0?'+':''}${Number(c.stance).toFixed(2)} ${c.action}`);
+}
+
+async function tryPost(){
+  const out=$('tryOut'); out.textContent='...';
+  const r = await (await fetch('/api/try',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('tryText').value})})).json();
+  out.textContent='';
+  const c=r.classification;
+  out.appendChild(el('div','muted',`${c.method} | relevant: ${c.market_relevant} | new info: ${c.new_information}`));
+  if(c.error) out.appendChild(el('div','err',c.error));
+  (c.companies||[]).forEach(x=>out.appendChild(stanceChip(x)));
+  (c.themes||[]).forEach(t=>out.appendChild(el('span','chip',`${t.theme} ${t.strength}`)));
+  (r.signals||[]).forEach(s=>{
+    const d=el('div','sig'); d.appendChild(el('div','',`${s.rule}: ${s.side.toUpperCase()} ${s.symbol} [${s.mode}]`));
+    s.blocked_by.filter(b=>b!=='no market data for symbol').forEach(b=>d.appendChild(el('div','why','x '+b)));
+    out.appendChild(d);
+  });
+  out.appendChild(el('div','muted small','(no market data in this test, so price and hours filters are not applied)'));
+}
+
+function renderPosts(posts){
+  const box=$('posts'); box.textContent='';
+  if(!posts.length){ box.appendChild(el('div','muted','No new posts yet. Start the engine; posts already in the feeds at start-up are skipped on purpose.')); return; }
+  posts.forEach(p=>{
+    const d=el('div','post');
+    d.appendChild(el('div','meta',`${p.created_at.slice(0,16).replace('T',' ')} UTC | seen +${Math.round(p.lag_seconds)}s | ${p.source} | ${p.author}`));
+    d.appendChild(el('div','txt',p.text.length>600?p.text.slice(0,600)+'...':p.text));
+    const c=p.classification;
+    if(c){ (c.companies||[]).forEach(x=>d.appendChild(stanceChip(x)));
+      (c.themes||[]).forEach(t=>d.appendChild(el('span','chip',`${t.theme}`)));
+      if(c.new_information===false && (c.companies||[]).length) d.appendChild(el('span','chip neu','repeat info')); }
+    if(p.url){ const a=el('a','small',' source'); a.href=p.url; a.target='_blank'; a.style.color='var(--muted)'; d.appendChild(a); }
+    box.appendChild(d);
+  });
+}
+
+function renderSignals(sigs){
+  const box=$('signals'); box.textContent='';
+  if(!sigs.length){ box.appendChild(el('div','muted','None yet.')); return; }
+  sigs.forEach(s=>{
+    const ok=!!s.actionable;
+    const d=el('div',`sig ${s.mode} ${ok?'ok':''}`);
+    d.appendChild(el('div','',`${s.rule}: ${s.side.toUpperCase()} ${s.symbol} [${s.mode}${ok?'':', blocked'}]`));
+    (s.reasons||[]).forEach(r=>d.appendChild(el('div','why','+ '+r)));
+    (s.blocked_by||[]).forEach(b=>d.appendChild(el('div','why','x '+b)));
+    box.appendChild(d);
+  });
+}
+
+function renderTrades(trades){
+  const tb=$('trades'); tb.textContent='';
+  trades.forEach(t=>{
+    const tr=el('tr');
+    const net = t.net_ret_pct==null ? '' : Number(t.net_ret_pct).toFixed(2);
+    [t.kind,t.rule,t.symbol,t.side,t.qty||'',t.entry_price||'',t.exit_price||'',net,t.exit_reason||t.status,(t.entry_ts||'').slice(0,16)]
+      .forEach((v,i)=>{ const td=el('td','',String(v)); if(i===7&&net!=='') td.style.color = net>=0?'var(--green)':'var(--red)'; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+}
+
+async function refresh(){
+  try{
+    const s = await (await fetch('/api/state')).json();
+    const st=s.status;
+    $('runPill').textContent = st.halted ? 'halted' : st.running ? 'running' : 'stopped';
+    $('runPill').className = 'pill ' + (st.halted?'halt':st.running?'on':'');
+    $('modePill').textContent = st.mode; $('modePill').className='pill '+(st.mode.startsWith('LIVE')?'live':'');
+    $('equity').textContent = s.account && s.account.equity ? '$'+s.account.equity.toLocaleString(undefined,{maximumFractionDigits:0}) : (s.account&&s.account.error?'no keys':'--');
+    const h=$('health'); h.textContent='';
+    Object.entries(st.feed_health||{}).forEach(([k,v])=>h.appendChild(el('div','',`${k}: ${v}`)));
+    h.appendChild(el('div','',`classifier: ${st.groq?'Groq':'lexicon (no Groq key)'}`));
+    const l=$('lag'); l.textContent='';
+    Object.entries(s.lag||{}).forEach(([k,v])=>l.appendChild(el('div','',`${k}: median ${Math.round(v.median_s)}s over ${v.n} posts`)));
+    const e=$('errors'); e.textContent='';
+    if(st.halted) e.appendChild(el('div','',`HALTED: ${st.halt_reason}`));
+    (st.errors||[]).forEach(x=>e.appendChild(el('div','',x)));
+    renderPosts(s.posts||[]); renderSignals(s.signals||[]); renderTrades(s.trades||[]);
+  }catch(err){ $('errors').textContent='dashboard: '+err; }
+}
+
+async function refreshStats(){
+  const rows = await (await fetch('/api/stats')).json();
+  const box=$('stats'); box.textContent='';
+  if(!rows.length){ box.appendChild(el('div','muted','No closed trades yet.')); return; }
+  rows.forEach(r=>{
+    const d=el('div','sig '+(r.passes_promotion_bar?'ok':''));
+    d.appendChild(el('div','',`${r.rule}: n=${r.n}, mean net ${r.mean_net_pct}%`));
+    d.appendChild(el('div','why',`t=${r.t_stat??'-'}, hit ${r.hit_rate??'-'}, deflated Sharpe ${r.deflated_sharpe??'-'}`));
+    d.appendChild(el('div','why', r.passes_promotion_bar ? 'clears the promotion bar' : 'not yet evidence'));
+    box.appendChild(d);
+  });
+}
+
+refresh(); refreshStats();
+setInterval(refresh, 4000); setInterval(refreshStats, 20000);
+</script>
+</body>
+</html>

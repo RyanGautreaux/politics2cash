@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Politics2Cash: Evidence-filtered trading on politicians' public posts"
+type: software
+authors:
+  - family-names: Gautreaux
+    given-names: Ryan J.
+    orcid: "https://orcid.org/0000-0002-2804-4668"
+version: 2.0.0
+date-released: 2026-12-07
+license: MIT
+repository-code: "https://github.com/RyanGautreaux/politics2cash"
+keywords:
+  - event study
+  - political communication
+  - social media
+  - algorithmic trading
+  - market efficiency

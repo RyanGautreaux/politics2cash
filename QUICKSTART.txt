@@ -1,0 +1,32 @@
+POLITICS2CASH QUICKSTART (Windows)
+
+1. Install Python 3.11+ from python.org. Tick "Add python.exe to PATH".
+2. Open a terminal in this folder and run:
+       py -m pip install -r requirements.txt
+3. Double-click StartPolitics2Cash.bat
+4. In the dashboard, paste:
+     - Alpaca PAPER key and secret  (alpaca.markets > Paper Trading > API Keys)
+     - Groq API key                 (console.groq.com > API Keys, free)
+   Tick "save to keys.py" if you want them remembered on this computer.
+5. Click START. Leave it running during market hours (9:30-4:00 ET).
+
+What you will see
+ - Posts: every new post, with the companies and themes found in it.
+ - Signals: what each rule wanted to do, and every filter that blocked it.
+ - Trades: live (sent to Alpaca paper), shadow (observe-only, priced but not
+   sent) and filtered (blocked, priced anyway to test the filters).
+ - Rule record: per-rule results. A rule is evidence only when it shows
+   n >= 30, t >= 2 and deflated Sharpe >= 0.95.
+
+Check a single post without trading:
+       py run.py try "paste the post text here"
+
+Test the rules on past posts (needs Alpaca keys for price data):
+       py run.py backtest --posts past_posts.json
+       py run.py backtest --from-journal
+
+Safety
+ - PAPER by default. Live trading requires editing p2c/config.py.
+ - Only the shares this app opened are ever closed by it.
+ - Halts for the day at -3%, halts fully and flattens at -10% from peak.
+ - FLATTEN button closes everything this app opened.

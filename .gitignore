@@ -1,0 +1,8 @@
+# secrets
+p2c/keys.py
+.env
+# local data
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
